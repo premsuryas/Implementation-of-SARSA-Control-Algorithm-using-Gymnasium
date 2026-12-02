@@ -1,6 +1,6 @@
 # Implementation-of-SARSA-Control-Algorithm-using-Gymnasium
-## Name: Ramesh Renuka
-## Reg.no: 212223240136
+## Name: PREM KUMAR S
+## Reg.no: 212223240125
 ## Aim
 
 To implement the **SARSA control algorithm** using the Gymnasium `FrozenLake-v1` environment and learn an action-value function that helps the agent select better actions for reaching the goal state while avoiding holes.
@@ -108,7 +108,43 @@ $$
 
 ## Python Program
 
-```python
+```
+
+import gymnasium as gym
+import numpy as np
+import matplotlib.pyplot as plt
+env = gym.make("FrozenLake-v1", is_slippery=True)
+
+n_states = env.observation_space.n
+n_actions = env.action_space.n
+# -------------------------------------------------
+# Hyperparameters
+# -------------------------------------------------
+
+num_episodes = 10000
+max_steps_per_episode = 100
+
+alpha = 0.1          # Learning rate
+gamma = 0.99         # Discount factor
+
+epsilon = 1.0        # Initial exploration rate
+epsilon_min = 0.05
+epsilon_decay = 0.9995
+Q = np.zeros((n_states, n_actions))
+
+
+# -------------------------------------------------
+# Epsilon-Greedy Action Selection
+# -------------------------------------------------
+
+def epsilon_greedy_action(state, epsilon):
+    """
+    Selects an action using epsilon-greedy strategy.
+    """
+    if np.random.random() < epsilon:
+        return env.action_space.sample()
+    else:
+        return int(np.argmax(Q[state]))
 # -------------------------------------------------
 # SARSA Training
 # -------------------------------------------------
@@ -119,15 +155,7 @@ for episode in range(num_episodes):
 
     state, info = env.reset()
 
-    epsilon = max(
-        epsilon_min,
-        epsilon * epsilon_decay
-    )
-
-    action = epsilon_greedy_action(
-        state,
-        epsilon
-    )
+    action = epsilon_greedy_action(state, epsilon)
 
     total_reward = 0
 
@@ -137,59 +165,82 @@ for episode in range(num_episodes):
 
         total_reward += reward
 
-        # If episode ends
-        if terminated or truncated:
-
+        if terminated:
             Q[state, action] += alpha * (
                 reward - Q[state, action]
             )
-
             break
 
-        # Select next action using epsilon-greedy policy
-        next_action = epsilon_greedy_action(
-            next_state,
-            epsilon
-        )
+        next_action = epsilon_greedy_action(next_state, epsilon)
 
-        # SARSA update
+        target = reward + gamma * Q[next_state, next_action]
+
         Q[state, action] += alpha * (
-            reward
-            + gamma * Q[next_state, next_action]
-            - Q[state, action]
+            target - Q[state, action]
         )
 
         state = next_state
         action = next_action
 
+        if truncated:
+            break
+
     episode_rewards.append(total_reward)
+
+    epsilon = max(
+        epsilon_min,
+        epsilon * epsilon_decay
+    )
+
+
+# -------------------------------------------------
+# Display Functions
+# -------------------------------------------------
+
+def print_value_function(values):
+    print("\nEstimated State-Value Function:")
+    print(np.round(values.reshape(4, 4), 3))
+
+
+def print_policy(policy):
+    action_symbols = {
+        0: "L",
+        1: "D",
+        2: "R",
+        3: "U"
+    }
+
+    policy_grid = np.array(
+        [action_symbols[action] for action in policy]
+    ).reshape(4, 4)
+
+    print("\nLearned Policy:")
+    print(policy_grid)
+
+
+# -------------------------------------------------
+# Output
+# -------------------------------------------------
+state_values = np.max(Q, axis=1)
+
+learned_policy = np.argmax(Q, axis=1)
+print("\nFinal Q-table:")
+print(np.round(Q, 3))
+print("NAME:PREM KUMAR S\nREGNO:212223240125")
+print_value_function(state_values)
+print_policy(learned_policy)
+
+average_reward = np.mean(episode_rewards[-1000:])
+print("\nAverage reward over last 1000 episodes:", average_reward)
 ```
 ---
 
-## Output
-
-Final Q-table:
-
-<img width="692" height="325" alt="image" src="https://github.com/user-attachments/assets/07c7db29-ae5a-44be-a3f2-33e977c94466" />
-
-
-Estimated State-Value Function:
-
-<img width="621" height="103" alt="image" src="https://github.com/user-attachments/assets/eee4305d-7a3a-4d83-8b39-5454c7564083" />
-
-
-Learned Policy:
-
-<img width="548" height="105" alt="image" src="https://github.com/user-attachments/assets/c38e7639-c43d-4197-9876-86acb4d7308c" />
+## Output:
+<img width="1100" height="613" alt="image" src="https://github.com/user-attachments/assets/4abeccfe-1c12-4d1a-a929-80028acacaed" />
+<img width="1070" height="703" alt="image" src="https://github.com/user-attachments/assets/a4bc69e5-e686-4913-b5b8-0997917b01c8" />
 
 
 
-Average reward over last 1000 episodes: 
-
-<img width="716" height="33" alt="image" src="https://github.com/user-attachments/assets/b14667e9-0ae8-4aea-a1a6-37517db493d9" />
-
-
-<img width="866" height="466" alt="image" src="https://github.com/user-attachments/assets/3b305403-9746-4cd8-8bfb-b21aed8f04c1" />
 
 
 ## Result
